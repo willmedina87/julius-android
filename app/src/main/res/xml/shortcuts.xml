@@ -8,8 +8,8 @@
         android:shortcutLongLabel="@string/shortcut_expense_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.aistudio.fireflybrasil.kvrxmp"
-            android:targetClass="com.example.MainActivity">
+            android:targetPackage="com.willmedina.julius"
+            android:targetClass="com.willmedina.julius.MainActivity">
             <extra android:name="julius_shortcut_action" android:value="shortcut_new_expense" />
         </intent>
     </shortcut>
@@ -21,8 +21,8 @@
         android:shortcutLongLabel="@string/shortcut_income_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.aistudio.fireflybrasil.kvrxmp"
-            android:targetClass="com.example.MainActivity">
+            android:targetPackage="com.willmedina.julius"
+            android:targetClass="com.willmedina.julius.MainActivity">
             <extra android:name="julius_shortcut_action" android:value="shortcut_new_income" />
         </intent>
     </shortcut>
@@ -34,8 +34,8 @@
         android:shortcutLongLabel="@string/shortcut_notifs_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.aistudio.fireflybrasil.kvrxmp"
-            android:targetClass="com.example.MainActivity">
+            android:targetPackage="com.willmedina.julius"
+            android:targetClass="com.willmedina.julius.MainActivity">
             <extra android:name="julius_shortcut_action" android:value="shortcut_notifications" />
         </intent>
     </shortcut>

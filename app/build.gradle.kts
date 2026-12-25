@@ -3,29 +3,40 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.google.services)
+}
+
+val hasGoogleServicesJson = file("google-services.json").exists()
+if (hasGoogleServicesJson) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
-    namespace = "com.example"
+    namespace = "com.willmedina.julius"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.aistudio.fireflybrasil.kvrxmp"
+        applicationId = "com.willmedina.julius"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.2"
+        versionCode = 10
+        versionName = "1.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        if (!hasGoogleServicesJson) {
+            resValue("string", "default_web_client_id", "")
+        }
     }
 
+    val hasRootDebugKeystore = file("${rootDir}/debug.keystore").exists()
     signingConfigs {
-        create("debugConfig") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (hasRootDebugKeystore) {
+            create("debugConfig") {
+                storeFile = file("${rootDir}/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
@@ -36,10 +47,14 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debugConfig")
+            if (hasRootDebugKeystore) {
+                signingConfig = signingConfigs.getByName("debugConfig")
+            }
         }
         debug {
-            signingConfig = signingConfigs.getByName("debugConfig")
+            if (hasRootDebugKeystore) {
+                signingConfig = signingConfigs.getByName("debugConfig")
+            }
         }
     }
 
@@ -51,6 +66,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 }
 

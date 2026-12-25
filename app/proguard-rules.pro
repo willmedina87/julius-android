@@ -1,1 +1,1 @@
-# ProGuard rules for Firefly Brasil
+# ProGuard rules for Julius

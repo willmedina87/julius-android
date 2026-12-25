@@ -25,7 +25,7 @@
 
 - **Cartões de Terceiro + Fatura PDF com Pix Copia e Cola (`BR Code`) (`1.3.0`)**: marque cartões adicionais como **Cartão de terceiro** para excluí-los da Economia Mensal, Orçamentos, alertas e Relatórios gerais, gere **PDF de cobrança** com código oficial **Pix Copia e Cola (EMVCo/CRC16)** pronto para WhatsApp, quite com **Pago por terceiro** sem debitar sua conta e roteie notificações automaticamente pelo **final do cartão (`cardLast4`)**.
 - **Extração Inteligente do Estabelecimento nas Notificações (`1.2.1`)**: extrai o nome real do estabelecimento em todos os 12 bancos + SMS, limpa ruídos de maquininha/duplicações, adiciona a tag `#finalXXXX` e reprocessa a fila pendente ao abrir o app.
-- **Lançamentos Fixos Projetados & Edição em 3 Escopos (`1.2.0`)**: projeção ilimitada sob demanda em meses futuros, edição/exclusão em 3 escopos (*Somente neste mês*, *Neste mês e nos próximos*, *Todos os registros*), fluxo unificado e contrato agnóstico para IA (`com.example.ai`).
+- **Lançamentos Fixos Projetados & Edição em 3 Escopos (`1.2.0`)**: projeção ilimitada sob demanda em meses futuros, edição/exclusão em 3 escopos (*Somente neste mês*, *Neste mês e nos próximos*, *Todos os registros*), fluxo unificado e contrato agnóstico para IA (`com.willmedina.julius.ai`).
 
 ---
 
@@ -225,7 +225,7 @@ O Julius grava tudo primeiro no banco local SQLite (Room) e sincroniza automatic
 
 Este repositório possui um workflow do **GitHub Actions** (`.github/workflows/build-apk.yml`) que compila automaticamente o APK a cada push na branch principal (ou disparo manual).
 
-1. Acesse a aba **[Actions](https://github.com/willmedina87/firefly-iii/actions)** deste repositório e abra a execução mais recente de **Gerar APK - Julius**.
+1. Acesse a aba **[Actions](https://github.com/willmedina87/julius-android/actions)** deste repositório e abra a execução mais recente de **Gerar APK - Julius**.
 2. Em **Artifacts**, baixe o arquivo **`Julius-APK`**.
 3. Extraia o arquivo **`Julius.apk`** do `.zip` baixado.
    - *Dica*: em alguns aparelhos Android, abrir o APK diretamente pelo app *Files* do Google pode falhar; extrair e instalar usando **WinRAR** (ou outro gerenciador de arquivos) evita esse problema.
@@ -265,7 +265,7 @@ O APK gerado ficará em `app/build/outputs/apk/release/app-release.apk`.
 - **Persistência Local**: Room Database `2.7.0` (SQLite, **schema v6** com migrações `MIGRATION_1_2` a `MIGRATION_5_6`) + KSP e `AppPreferences` (`SharedPreferences`, tema escuro *Obsidiana & Champanhe* como padrão).
 - **Motor de Séries Fixas e Parceladas**: `SeriesProjectionEngine` projeta séries fixas ilimitadamente sob demanda sem inflar o banco/Firestore, com edição e exclusão em 3 escopos (`ONLY_THIS`, `THIS_AND_FOLLOWING`, `ALL`).
 - **Cobrança Pix BR Code (`PixBrCodeGenerator`)**: gerador oficial EMVCo / Banco Central do payload *Pix Copia e Cola* com valor exato e checksum CRC16-CCITT integrado às faturas de cartão em PDF (`CARD_BILLING`).
-- **Camada Preparada para IA (`com.example.ai`)**: contrato agnóstico (`FinancialAiProvider`) + `FinancialContextBuilder` (JSON estruturado com privacidade `AGGREGATED_ONLY` ou `DETAILED_TRANSACTIONS`) pronto para plugar Firebase AI Logic (Gemini) ou BYOK (Gemini/OpenAI).
+- **Camada Preparada para IA (`com.willmedina.julius.ai`)**: contrato agnóstico (`FinancialAiProvider`) + `FinancialContextBuilder` (JSON estruturado com privacidade `AGGREGATED_ONLY` ou `DETAILED_TRANSACTIONS`) pronto para plugar Firebase AI Logic (Gemini) ou BYOK (Gemini/OpenAI).
 - **Nuvem & Autenticação**: Firebase BOM `34.1.0` (Authentication + Cloud Firestore) e Jetpack Credential Manager `1.5.0` (Google Sign-In).
 - **Segurança & Background**: AndroidX Biometric `1.1.0` (`BiometricPrompt`) e WorkManager `2.10.0` (lembretes diários de despesas pendentes e fixas).
 - **Notificações**: `NotificationListenerService` + parser dedicado para padrões bancários brasileiros, roteamento automático por `cardLast4` e regras aprendidas por estabelecimento.
@@ -281,7 +281,7 @@ O APK gerado ficará em `app/build/outputs/apk/release/app-release.apk`.
 ├── firestore.rules                      # Regras de segurança zero-trust do Firestore
 └── app/src/
     ├── main/
-    │   ├── java/com/example/
+    │   ├── java/com/willmedina/julius/
     │   │   ├── ai/                      # Contrato agnóstico de IA (FinancialAiProvider, ContextSnapshot)
     │   │   ├── data/
     │   │   │   ├── cloud/               # Auth Google, erros e sync Firestore
@@ -295,9 +295,9 @@ O APK gerado ficará em `app/build/outputs/apk/release/app-release.apk`.
     │   │   │   └── theme/               # Paleta Obsidiana & Champanhe / Porcelana, tipografia tabular e formas M3
     │   │   └── util/                    # SeriesProjectionEngine, PixBrCodeGenerator, Formatadores BRL, PDF e JSON/OFX
     │   └── res/
-    │       ├── drawable/                # ic_julius_monogram.xml, ícone adaptativo e logos bancários
+    │       ├── drawable/                # ic_julius_monogram.xml, ícone adaptativo e ícones do app
     │       ├── font/                    # 12 arquivos .ttf (Regular/Medium/SemiBold/Bold)
     │       └── xml/                     # file_paths.xml e shortcuts.xml (App Shortcuts)
-    └── test/java/com/example/
+    └── test/java/com/willmedina/julius/
         └── JuliusCoreUnitTest.kt        # Testes unitários JVM das regras centrais (12 testes)
 ```

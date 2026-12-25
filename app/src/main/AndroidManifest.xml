@@ -6,15 +6,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:name="com.example.FireflyApplication"
+        android:name="com.willmedina.julius.JuliusApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.FireflyBrasil">
+        android:theme="@style/Theme.Julius">
         <activity
-            android:name="com.example.MainActivity"
+            android:name="com.willmedina.julius.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -27,7 +27,7 @@
         </activity>
 
         <service
-            android:name="com.example.notifications.JuliusNotificationListenerService"
+            android:name="com.willmedina.julius.notifications.JuliusNotificationListenerService"
             android:exported="true"
             android:label="Julius - Leitor de Bancos e SMS"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
