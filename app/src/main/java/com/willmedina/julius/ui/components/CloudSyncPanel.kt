@@ -24,12 +24,17 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,10 +73,15 @@ fun CloudSyncPanel(
     onLeaveSharedLedger: () -> Unit,
     onShowMessage: (String) -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: (clearLocalData: Boolean) -> Unit = {},
+    isDeletingAccount: Boolean = false,
+    showDeleteAccount: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var inviteInput by remember { mutableStateOf("") }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var clearLocalDataOnDelete by remember { mutableStateOf(true) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -432,6 +442,7 @@ fun CloudSyncPanel(
                 Spacer(modifier = Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = onSignOut,
+                    enabled = !isDeletingAccount,
                     modifier = Modifier.testTag("sign_out_button")
                 ) {
                     Icon(
@@ -445,5 +456,118 @@ fun CloudSyncPanel(
                 }
             }
         }
+
+        // Zona de Privacidade da Conta (Exclusão obrigatória Google Play / LGPD)
+        if (showDeleteAccount) {
+            Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = ExpenseCoral.copy(alpha = 0.06f),
+            border = BorderStroke(1.dp, ExpenseCoral.copy(alpha = 0.35f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Zona de Privacidade da Conta",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ExpenseCoral
+                )
+                Text(
+                    text = "Exclua permanentemente sua conta Google vinculada e todos os dados armazenados na nuvem (Firebase). Essa ação não pode ser desfeita.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(
+                    onClick = { showDeleteAccountDialog = true },
+                    enabled = !isDeletingAccount,
+                    border = BorderStroke(1.dp, ExpenseCoral.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("delete_account_button")
+                ) {
+                    if (isDeletingAccount) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = ExpenseCoral,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Excluindo conta...", color = ExpenseCoral)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.DeleteForever,
+                            contentDescription = null,
+                            tint = ExpenseCoral,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Excluir conta e dados na nuvem", color = ExpenseCoral)
+                    }
+                }
+            }
+        }
+        }
+    }
+
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isDeletingAccount) showDeleteAccountDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.DeleteForever,
+                    contentDescription = null,
+                    tint = ExpenseCoral
+                )
+            },
+            title = { Text("Excluir conta definitivamente?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Todos os lançamentos, cadastros, convites e o perfil vinculados à sua conta Google serão removidos permanentemente da nuvem.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Checkbox(
+                            checked = clearLocalDataOnDelete,
+                            onCheckedChange = { clearLocalDataOnDelete = it },
+                            modifier = Modifier.testTag("delete_account_clear_local_checkbox")
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Também apagar dados locais deste aparelho",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        onDeleteAccount(clearLocalDataOnDelete)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ExpenseCoral,
+                        contentColor = androidx.compose.ui.graphics.Color.White
+                    ),
+                    modifier = Modifier.testTag("confirm_delete_account_button")
+                ) {
+                    Text("Excluir definitivamente")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteAccountDialog = false },
+                    modifier = Modifier.testTag("cancel_delete_account_button")
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }

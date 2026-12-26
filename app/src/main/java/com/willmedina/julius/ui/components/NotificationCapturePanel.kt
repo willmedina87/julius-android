@@ -174,6 +174,7 @@ fun NotificationCapturePanel(
     var masterEnabled by remember { mutableStateOf(prefs.isMasterEnabled()) }
     var prefsVersion by remember { mutableIntStateOf(0) }
     var showSimulatorDialog by remember { mutableStateOf(false) }
+    var showDisclosureDialog by remember { mutableStateOf(false) }
     var queueTab by remember { mutableIntStateOf(0) } // 0 = Pendentes, 1 = Histórico, 2 = Regras
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -249,10 +250,14 @@ fun NotificationCapturePanel(
                 ) {
                     Button(
                         onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    NotificationCapturePreferences.openNotificationListenerSettingsIntent()
-                                )
+                            if (prefs.hasAcceptedNotificationDisclosure()) {
+                                runCatching {
+                                    context.startActivity(
+                                        NotificationCapturePreferences.openNotificationListenerSettingsIntent()
+                                    )
+                                }
+                            } else {
+                                showDisclosureDialog = true
                             }
                         },
                         modifier = Modifier
@@ -537,6 +542,80 @@ fun NotificationCapturePanel(
             onDismiss = { showSimulatorDialog = false }
         )
     }
+
+    if (showDisclosureDialog) {
+        NotificationProminentDisclosureDialog(
+            onAcceptAndOpenSettings = {
+                prefs.setNotificationDisclosureAccepted(true)
+                showDisclosureDialog = false
+                runCatching {
+                    context.startActivity(
+                        NotificationCapturePreferences.openNotificationListenerSettingsIntent()
+                    )
+                }
+            },
+            onDismiss = { showDisclosureDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun NotificationProminentDisclosureDialog(
+    onAcceptAndOpenSettings: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Filled.NotificationsActive,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = { Text("Acesso a notificações bancárias") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Antes de ativar este recurso opcional, entenda como o Julius utiliza esta permissão:",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = "• O que é lido: título e texto das notificações dos aplicativos bancários e SMS financeiros selecionados por você.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = "• Como é usado: identificar valor, data, estabelecimento e final do cartão para sugerir lançamentos na sua fila local.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = "• Privacidade total: o texto bruto das notificações é processado exclusivamente neste aparelho e nunca é enviado para servidores externos, compartilhado ou vendido a terceiros.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = "Somente lançamentos confirmados manualmente por você entram na sincronização em nuvem (caso esteja conectado com Google).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onAcceptAndOpenSettings,
+                modifier = Modifier.testTag("accept_notification_disclosure_button")
+            ) {
+                Text("Concordo e abrir configurações")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("decline_notification_disclosure_button")
+            ) {
+                Text("Agora não")
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

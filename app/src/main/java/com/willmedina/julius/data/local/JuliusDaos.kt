@@ -336,6 +336,9 @@ interface CapturedNotificationDao {
 
     @Query("DELETE FROM captured_notifications WHERE status != 'PENDING'")
     suspend fun clearProcessed()
+
+    @Query("DELETE FROM captured_notifications")
+    suspend fun deleteAll()
 }
 
 @Dao

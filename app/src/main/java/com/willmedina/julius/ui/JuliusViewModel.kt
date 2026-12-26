@@ -709,6 +709,30 @@ class JuliusViewModel(
         }
     }
 
+    fun deleteAccountAndCloudData(
+        clearLocalData: Boolean,
+        onComplete: (Boolean) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val result = repository.deleteAccountAndCloudData(clearLocalData)
+            result.fold(
+                onSuccess = {
+                    snackbarMessage.value = if (clearLocalData) {
+                        "Conta e dados locais/em nuvem excluídos definitivamente."
+                    } else {
+                        "Conta e dados em nuvem excluídos. Seus dados locais foram mantidos."
+                    }
+                    onComplete(true)
+                },
+                onFailure = { err ->
+                    snackbarMessage.value = err.localizedMessage
+                        ?: "Não foi possível excluir a conta neste momento."
+                    onComplete(false)
+                }
+            )
+        }
+    }
+
     // --- Notification Review Queue Actions ---
 
     fun approveNotification(

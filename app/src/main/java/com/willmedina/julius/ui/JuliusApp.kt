@@ -169,7 +169,8 @@ fun JuliusApp(
     onToggleBiometricLock: (Boolean) -> Unit = {},
     onToggleBillReminders: (Boolean) -> Unit = {},
     onConnectGoogleAccount: () -> Unit = {},
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onDeleteAccountAndCloudData: (clearLocalData: Boolean, onComplete: (Boolean) -> Unit) -> Unit = { _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
@@ -177,6 +178,7 @@ fun JuliusApp(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    var isDeletingAccount by remember { mutableStateOf(false) }
 
     var showTransactionSheet by remember { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
@@ -788,7 +790,14 @@ fun JuliusApp(
                                 },
                                 onConnectGoogleAccount = onConnectGoogleAccount,
                                 onShowMessage = viewModel::showMessage,
-                                onSignOut = onSignOut
+                                onSignOut = onSignOut,
+                                onDeleteAccountAndCloudData = { clearLocal ->
+                                    isDeletingAccount = true
+                                    onDeleteAccountAndCloudData(clearLocal) { _ ->
+                                        isDeletingAccount = false
+                                    }
+                                },
+                                isDeletingAccount = isDeletingAccount
                             )
                         }
                     }

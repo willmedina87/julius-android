@@ -132,6 +132,8 @@ fun MoreScreen(
     onConnectGoogleAccount: () -> Unit = {},
     onShowMessage: (String) -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccountAndCloudData: (clearLocalData: Boolean) -> Unit = {},
+    isDeletingAccount: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember(initialTab, tabSelectionNonce) { mutableIntStateOf(initialTab.coerceIn(0, 5)) }
@@ -357,7 +359,10 @@ fun MoreScreen(
                         onRegenerateInviteCode = onRegenerateInviteCode,
                         onLeaveSharedLedger = onLeaveSharedLedger,
                         onShowMessage = onShowMessage,
-                        onSignOut = onSignOut
+                        onSignOut = onSignOut,
+                        onDeleteAccount = onDeleteAccountAndCloudData,
+                        isDeletingAccount = isDeletingAccount,
+                        showDeleteAccount = !isOfflineMode
                     )
                 }
             }

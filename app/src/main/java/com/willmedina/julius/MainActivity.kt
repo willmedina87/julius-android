@@ -183,6 +183,23 @@ class MainActivity : FragmentActivity() {
                                             onBeforeSignOut = { vm.prepareSignOut() }
                                         )
                                     }
+                                },
+                                onDeleteAccountAndCloudData = { clearLocalData, onComplete ->
+                                    if (!isOffline) {
+                                        vm.deleteAccountAndCloudData(clearLocalData) { success ->
+                                            if (success) {
+                                                appPreferences.setOfflineOnlyMode(!clearLocalData)
+                                                signOutFromGoogle(
+                                                    credentialManager = credentialManager,
+                                                    scope = authScope,
+                                                    onBeforeSignOut = {}
+                                                )
+                                            }
+                                            onComplete(success)
+                                        }
+                                    } else {
+                                        onComplete(false)
+                                    }
                                 }
                             )
                         }

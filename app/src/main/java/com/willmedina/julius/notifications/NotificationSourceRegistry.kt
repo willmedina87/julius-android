@@ -153,11 +153,19 @@ class NotificationCapturePreferences(context: Context) {
         editor.apply()
     }
 
+    fun hasAcceptedNotificationDisclosure(): Boolean =
+        prefs.getBoolean(KEY_DISCLOSURE_ACCEPTED, false)
+
+    fun setNotificationDisclosureAccepted(accepted: Boolean) {
+        prefs.edit().putBoolean(KEY_DISCLOSURE_ACCEPTED, accepted).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "julius_notification_capture_prefs"
         private const val KEY_MASTER_ENABLED = "master_enabled"
         private const val KEY_SOURCE_PREFIX = "source_enabled_"
         private const val KEY_ACCOUNT_PREFIX = "source_account_"
+        private const val KEY_DISCLOSURE_ACCEPTED = "notification_disclosure_accepted_v1"
 
         fun isNotificationListenerEnabled(context: Context): Boolean {
             val enabledListeners = Settings.Secure.getString(

@@ -176,6 +176,14 @@ class JuliusRepository(
         return cloudSync.leaveSharedLedger()
     }
 
+    suspend fun deleteAccountAndCloudData(clearLocalData: Boolean): Result<Unit> {
+        val result = cloudSync.deleteAccountAndCloudData(clearLocalData)
+        if (result.isSuccess && clearLocalData) {
+            prefs.edit().remove(KEY_PRESETS_SEEDED).apply()
+        }
+        return result
+    }
+
     suspend fun initializeBrazilianPresetsIfNeeded() {
         val accountsSeeded = prefs.getBoolean(KEY_PRESETS_SEEDED, false)
         if (!accountsSeeded && db.accountDao().count() == 0) {

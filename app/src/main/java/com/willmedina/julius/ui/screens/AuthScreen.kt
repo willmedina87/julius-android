@@ -252,6 +252,18 @@ fun AuthScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+
+                TextButton(
+                    onClick = { com.willmedina.julius.util.AppLegalConfig.openPrivacyPolicy(context) },
+                    modifier = Modifier.testTag("auth_privacy_policy_button")
+                ) {
+                    Text(
+                        text = "Política de Privacidade e Exclusão de Dados",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }

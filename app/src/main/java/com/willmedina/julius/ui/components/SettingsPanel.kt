@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -274,6 +275,46 @@ fun SettingsPanel(
                     ) {
                         Text("Conectar conta Google")
                     }
+                }
+            }
+        }
+        // Privacidade & Documentação Legal (LGPD / Google Play)
+        val context = androidx.compose.ui.platform.LocalContext.current
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Policy,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text("Privacidade & Legal", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Consulte como seus dados são protegidos e como solicitar exclusão",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = { com.willmedina.julius.util.AppLegalConfig.openPrivacyPolicy(context) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_privacy_policy_button")
+                ) {
+                    Text("Política de Privacidade e Exclusão de Dados")
                 }
             }
         }

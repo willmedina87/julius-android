@@ -704,6 +704,107 @@ class CloudSyncRepository(
         }
     }
 
+    /**
+     * Exclui definitivamente a conta Google/Firebase e todos os dados em nuvem do usuário,
+     * em conformidade com a LGPD e com a política de exclusão de contas da Google Play Store.
+     *
+     * Ordem segura (respeitando firestore.rules que exigem `request.auth != null`):
+     * 1. Encerra listeners em tempo real;
+     * 2. Remove o usuário de eventual espaço compartilhado de terceiro;
+     * 3. Exclui transações, entidades, convite e metadados do espaço pessoal;
+     * 4. Exclui o perfil `/users/{uid}`;
+     * 5. Exclui o usuário no Firebase Authentication;
+     * 6. Opcionalmente apaga os dados locais (SQLite Room, notificações e regras).
+     */
+    suspend fun deleteAccountAndCloudData(clearLocalData: Boolean): Result<Unit> {
+        val user = auth.currentUser
+            ?: return Result.failure(IllegalStateException("Nenhuma conta Google autenticada."))
+        val uid = user.uid
+        val previousStatus = _status.value
+
+        return try {
+            // 1. Interrompe listeners antes de remover documentos
+            stopListeners()
+
+            // 2. Carrega metadados atuais do perfil (fallback para status em memória)
+            val profileSnap = runCatching { db.collection("users").document(uid).get().await() }.getOrNull()
+            val personalLedgerId = (profileSnap?.getString("personalLedgerId")
+                ?.takeIf { it.isNotBlank() } ?: previousStatus.personalLedgerId).trim()
+            val activeLedgerId = (profileSnap?.getString("activeLedgerId")
+                ?.takeIf { it.isNotBlank() } ?: previousStatus.activeLedgerId).trim()
+
+            // 3. Caso esteja em espaço compartilhado de terceiro, sai do grupo
+            if (activeLedgerId.isNotBlank() && activeLedgerId != personalLedgerId) {
+                runCatching {
+                    db.collection("ledgers").document(activeLedgerId).update(
+                        mapOf(
+                            "memberUids" to FieldValue.arrayRemove(uid),
+                            "memberNames.$uid" to FieldValue.delete(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
+            }
+
+            // 4. Exclui espaço pessoal completo (somente se o usuário for o proprietário)
+            if (personalLedgerId.isNotBlank()) {
+                val ledgerRef = db.collection("ledgers").document(personalLedgerId)
+                val ledgerSnap = runCatching { ledgerRef.get().await() }.getOrNull()
+                if (ledgerSnap != null && ledgerSnap.exists() && ledgerSnap.getString("ownerId") == uid) {
+                    val txDocs = ledgerRef.collection("transactions")
+                        .whereArrayContains("memberUids", uid)
+                        .get()
+                        .await()
+                    val entityDocs = ledgerRef.collection("entities")
+                        .whereArrayContains("memberUids", uid)
+                        .get()
+                        .await()
+
+                    val allRefs = (txDocs.documents + entityDocs.documents).map { it.reference }
+                    allRefs.chunked(400).forEach { chunk ->
+                        val batch = db.batch()
+                        chunk.forEach { ref -> batch.delete(ref) }
+                        batch.commit().await()
+                    }
+
+                    val inviteCode = ledgerSnap.getString("inviteCode").orEmpty()
+                    if (inviteCode.length == 6) {
+                        runCatching { db.collection("invites").document(inviteCode).delete().await() }
+                    }
+
+                    ledgerRef.delete().await()
+                }
+            }
+
+            // 5. Exclui perfil do usuário no Firestore
+            runCatching { db.collection("users").document(uid).delete().await() }
+
+            // 6. Exclui a conta no Firebase Auth (deve ocorrer após as deleções no Firestore)
+            user.delete().await()
+
+            // 7. Limpa dados locais se o usuário marcou essa opção
+            if (clearLocalData) {
+                clearLocalFinancialCache()
+                localDb.capturedNotificationDao().deleteAll()
+                localDb.merchantRuleDao().deleteAll()
+            }
+
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+            Log.w(TAG, "Account deletion requires recent login", e)
+            Result.failure(
+                IllegalStateException(
+                    "Por segurança do Google, saia da conta, entre novamente e repita a exclusão."
+                )
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to delete account and cloud data", e)
+            Result.failure(e)
+        }
+    }
+
     // --- Real-Time Write Propagators (called by JuliusRepository) ---
 
     suspend fun upsertTransaction(tx: TransactionEntity, isNew: Boolean): Result<Unit> {
