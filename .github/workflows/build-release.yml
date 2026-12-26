@@ -1,0 +1,152 @@
+name: Build Release (AAB + APK) - Julius
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-release:
+    name: Testar e Compilar Release Android (Julius)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v5
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Configurar Android SDK 36 e aceitar licenças
+        shell: bash
+        run: |
+          set +o pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+          SDKMANAGER=""
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$(find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          fi
+
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Usando sdkmanager em: $SDKMANAGER"
+            yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+            yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          else
+            echo "Aviso: sdkmanager não encontrado em $SDK_DIR"
+          fi
+
+      - name: Executar testes unitários JVM
+        shell: bash
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace --console=plain
+
+      - name: Preparar Firebase e Keystore de Upload
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, re, subprocess, sys
+
+          def decode_b64_bytes(raw: str) -> bytes:
+              cleaned = re.sub(r'\s+', '', raw.lstrip('\ufeff'))
+              pad = (-len(cleaned)) % 4
+              if pad:
+                  cleaned += '=' * pad
+              return base64.b64decode(cleaned)
+
+          # 1. Firebase google-services.json (obrigatório para Login Google + Firestore)
+          gs_secret = os.environ.get("GOOGLE_SERVICES_JSON", "").lstrip('\ufeff').strip()
+          if not gs_secret:
+              print("::error::Secret GOOGLE_SERVICES_JSON está vazio. Veja docs/play-store-checklist.md para cadastrá-lo.")
+              sys.exit(1)
+          parsed_text = None
+          try:
+              json.loads(gs_secret)
+              parsed_text = gs_secret
+          except Exception:
+              try:
+                  decoded = decode_b64_bytes(gs_secret).decode("utf-8").lstrip('\ufeff').strip()
+                  json.loads(decoded)
+                  parsed_text = decoded
+              except Exception as e:
+                  print(f"::error::Secret GOOGLE_SERVICES_JSON inválido ({e}).")
+                  sys.exit(1)
+          with open("app/google-services.json", "w", encoding="utf-8") as f:
+              f.write(parsed_text)
+          print("app/google-services.json validado e restaurado.")
+
+          # 2. Keystore de Upload de Produção
+          ks_b64 = os.environ.get("UPLOAD_KEYSTORE_BASE64", "").strip()
+          store_pw = os.environ.get("UPLOAD_STORE_PASSWORD", "").strip()
+          key_alias = os.environ.get("UPLOAD_KEY_ALIAS", "").strip()
+          key_pw = os.environ.get("UPLOAD_KEY_PASSWORD", "").strip()
+
+          if not all([ks_b64, store_pw, key_alias, key_pw]):
+              print("::error::Secrets de assinatura incompletos (UPLOAD_KEYSTORE_BASE64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD). Veja docs/play-store-checklist.md.")
+              sys.exit(1)
+
+          ks_path = "upload-keystore.jks"
+          with open(ks_path, "wb") as f:
+              f.write(decode_b64_bytes(ks_b64))
+
+          res = subprocess.run(
+              ["keytool", "-list", "-keystore", ks_path, "-storepass", store_pw, "-alias", key_alias],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+          )
+          if res.returncode != 0:
+              os.remove(ks_path)
+              print("::error::Falha ao validar upload-keystore.jks com o alias/senha informados.")
+              sys.exit(1)
+
+          with open("keystore.properties", "w", encoding="utf-8") as f:
+              f.write(f"storeFile={ks_path}\n")
+              f.write(f"storePassword={store_pw}\n")
+              f.write(f"keyAlias={key_alias}\n")
+              f.write(f"keyPassword={key_pw}\n")
+          print("Keystore de upload validada e configurada com sucesso.")
+          PY
+
+      - name: Compilar App Bundle (.aab) e APK de Release com R8
+        shell: bash
+        run: gradle :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace --console=plain
+
+      - name: Preparar artefatos para download
+        shell: bash
+        run: |
+          mkdir -p aab-artifact apk-artifact
+          cp app/build/outputs/bundle/release/app-release.aab aab-artifact/Julius.aab
+          cp app/build/outputs/apk/release/app-release.apk apk-artifact/Julius.apk
+          ls -lh aab-artifact/Julius.aab apk-artifact/Julius.apk
+
+      - name: Publicar App Bundle para Google Play Store (AAB)
+        uses: actions/upload-artifact@v7
+        with:
+          name: Julius-PlayStore-AAB
+          path: aab-artifact/Julius.aab
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Publicar APK de Release
+        uses: actions/upload-artifact@v7
+        with:
+          name: Julius-Release-APK
+          path: apk-artifact/Julius.apk
+          retention-days: 90
+          if-no-files-found: error

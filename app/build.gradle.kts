@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -9,6 +11,30 @@ val hasGoogleServicesJson = file("google-services.json").exists()
 if (hasGoogleServicesJson) {
     apply(plugin = "com.google.gms.google-services")
 }
+
+val keystoreProps = Properties().apply {
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.exists()) {
+        propsFile.inputStream().use { load(it) }
+    }
+}
+
+fun releaseSigningValue(propKey: String, envKey: String): String? {
+    val fromProps = keystoreProps.getProperty(propKey)?.trim()
+    if (!fromProps.isNullOrEmpty()) return fromProps
+    val fromEnv = System.getenv(envKey)?.trim()
+    return fromEnv?.takeIf { it.isNotEmpty() }
+}
+
+val releaseStoreFilePath = releaseSigningValue("storeFile", "UPLOAD_STORE_FILE")
+val releaseStorePassword = releaseSigningValue("storePassword", "UPLOAD_STORE_PASSWORD")
+val releaseKeyAlias = releaseSigningValue("keyAlias", "UPLOAD_KEY_ALIAS")
+val releaseKeyPassword = releaseSigningValue("keyPassword", "UPLOAD_KEY_PASSWORD")
+val hasReleaseSigning = releaseStoreFilePath != null &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null &&
+    rootProject.file(releaseStoreFilePath).exists()
 
 android {
     namespace = "com.willmedina.julius"
@@ -38,17 +64,26 @@ android {
                 keyPassword = "android"
             }
         }
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFilePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (hasRootDebugKeystore) {
-                signingConfig = signingConfigs.getByName("debugConfig")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
         debug {

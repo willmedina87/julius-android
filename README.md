@@ -221,15 +221,15 @@ O Julius grava tudo primeiro no banco local SQLite (Room) e sincroniza automatic
 
 ---
 
-## Como Baixar e Instalar o APK
+## Como Gerar o AAB (Play Store) e o APK de Release
 
-Este repositório possui um workflow do **GitHub Actions** (`.github/workflows/build-apk.yml`) que compila automaticamente o APK a cada push na branch principal (ou disparo manual).
+Este repositório possui o workflow do **GitHub Actions** (`.github/workflows/build-release.yml`) que executa os testes unitários e compila automaticamente o **App Bundle (`.aab`)** e o **APK** de release otimizados com **R8/ProGuard** a cada push na branch principal (ou disparo manual).
 
-1. Acesse a aba **[Actions](https://github.com/willmedina87/julius-android/actions)** deste repositório e abra a execução mais recente de **Gerar APK - Julius**.
-2. Em **Artifacts**, baixe o arquivo **`Julius-APK`**.
-3. Extraia o arquivo **`Julius.apk`** do `.zip` baixado.
-   - *Dica*: em alguns aparelhos Android, abrir o APK diretamente pelo app *Files* do Google pode falhar; extrair e instalar usando **WinRAR** (ou outro gerenciador de arquivos) evita esse problema.
-4. Permita a instalação de apps desconhecidos quando solicitado pelo Android e conclua a instalação (pode instalar por cima da versão anterior mantendo dados e Login Google, pois a assinatura SHA-1 é preservada).
+1. Acesse a aba **[Actions](https://github.com/willmedina87/julius-android/actions)** deste repositório e abra a execução mais recente de **Build Release (AAB + APK) - Julius**.
+2. Em **Artifacts**, baixe:
+   - **`Julius-PlayStore-AAB`** (`Julius.aab`) — para envio ao Google Play Console;
+   - **`Julius-Release-APK`** (`Julius.apk`) — para instalação e testes diretos em aparelhos Android.
+3. Consulte o guia completo em **[docs/play-store-checklist.md](docs/play-store-checklist.md)** e a política LGPD/Google Play em **[docs/privacy-policy.md](docs/privacy-policy.md)**.
 
 ---
 
@@ -242,19 +242,25 @@ Este repositório possui um workflow do **GitHub Actions** (`.github/workflows/b
 - **Android SDK 36** (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`)
 
 ### Secrets do GitHub Actions
-Por segurança, as credenciais do Firebase e a chave de assinatura não ficam versionadas no Git. Para compilar no GitHub Actions, cadastre os dois secrets em **Settings → Secrets and variables → Actions**:
-- `GOOGLE_SERVICES_JSON`: conteúdo do arquivo `app/google-services.json` do seu projeto Firebase.
-- `DEBUG_KEYSTORE_BASE64`: arquivo `debug.keystore` codificado em Base64 (garante que o SHA-1 da assinatura coincida com o cadastrado no Firebase para o Login com Google funcionar).
+Por segurança, as credenciais do Firebase e a chave de assinatura de upload não ficam versionadas no Git. Cadastre os **5 secrets** em **Settings → Secrets and variables → Actions**:
+- `GOOGLE_SERVICES_JSON`: conteúdo do `app/google-services.json` registrado para `com.willmedina.julius`.
+- `UPLOAD_KEYSTORE_BASE64`: arquivo `.jks` da chave de upload codificado em Base64.
+- `UPLOAD_STORE_PASSWORD`: senha da keystore de upload.
+- `UPLOAD_KEY_ALIAS`: alias da chave de upload.
+- `UPLOAD_KEY_PASSWORD`: senha da chave privada de upload.
 
 ### Testes e Build Local
 ```bash
 # Executar testes unitários JVM (regras de negócio, saldos, parser e portabilidade)
 ./gradlew :app:testDebugUnitTest
 
+# Compilar App Bundle (.aab) com R8/ProGuard ativo
+./gradlew :app:bundleRelease
+
 # Compilar APK de release
 ./gradlew :app:assembleRelease
 ```
-O APK gerado ficará em `app/build/outputs/apk/release/app-release.apk`.
+Os artefatos ficam em `app/build/outputs/bundle/release/app-release.aab` e `app/build/outputs/apk/release/app-release.apk`. (Para assinatura local, crie `keystore.properties` na raiz — já ignorado pelo `.gitignore`.)
 
 ---
 
@@ -276,8 +282,11 @@ O APK gerado ficará em `app/build/outputs/apk/release/app-release.apk`.
 ### Estrutura do Projeto
 ```text
 ├── .github/workflows/
-│   └── build-apk.yml                    # Pipeline de build e publicação do Julius-APK
-├── docs/screenshots/                    # 8 capturas de tela Obsidiana & Champanhe exibidas neste README
+│   └── build-release.yml                # Pipeline de testes e release (Julius-PlayStore-AAB + Julius-Release-APK)
+├── docs/
+│   ├── play-store-checklist.md          # Checklist de publicação na Google Play Store
+│   ├── privacy-policy.md                # Política de Privacidade e Exclusão de Dados (LGPD/Google Play)
+│   └── screenshots/                     # 8 capturas de tela Obsidiana & Champanhe exibidas neste README
 ├── firestore.rules                      # Regras de segurança zero-trust do Firestore
 └── app/src/
     ├── main/
